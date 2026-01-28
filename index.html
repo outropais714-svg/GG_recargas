@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GGRECARGAS</title>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+
+<style>
+body{font-family:Arial;background:#f2f2f2;margin:0}
+header{background:#d32f2f;color:#fff;padding:15px;text-align:center;font-size:18px}
+.box{max-width:420px;margin:20px auto;background:#fff;padding:15px;border-radius:10px}
+.option{border:1px solid #ccc;padding:12px;border-radius:8px;margin-bottom:10px;cursor:pointer}
+.option.active{border:2px solid #1976d2;background:#e3f2fd}
+input{width:100%;padding:12px;border-radius:6px;border:1px solid #ccc;margin:10px 0}
+.pay{background:#1976d2;color:#fff;border:none;padding:14px;width:100%;border-radius:8px;font-size:16px}
+#payment{display:none;margin-top:20px}
+.pix{background:#eee;padding:10px;border-radius:6px;font-size:12px;word-break:break-all}
+.notice{font-size:12px;color:#555;margin-top:6px}
+</style>
+</head>
+
+<body>
+
+<header>GGRECARGAS</header>
+
+<div class="box">
+
+<h3>Escolha os diamantes</h3>
+
+<div class="option" onclick="selectPlan(1.99,this)">110 Diamantes – R$ 5,00</div>
+<div class="option" onclick="selectPlan(14.99,this)">320 Diamantes – R$ 14,99</div>
+<div class="option" onclick="selectPlan(24.99,this)">572 Diamantes – R$ 24,99</div>
+<div class="option" onclick="selectPlan(44.99,this)">1060 Diamantes – R$ 44,99</div>
+<div class="option" onclick="selectPlan(829.29,this)">22.400 Diamantes – R$ 829,29</div>
+
+<h3>ID do jogador</h3>
+<input id="playerId" placeholder="Digite o ID do Free Fire">
+
+<button class="pay" onclick="gerarPix()">PAGAR</button>
+
+<div id="payment">
+  <h3>Pagamento PIX</h3>
+  <div id="qrcode"></div>
+  <p><b>PIX Copia e Cola:</b></p>
+  <div class="pix" id="pixCode"></div>
+  <div class="notice">⚠️ Se o QR Code não funcionar tente o PIX Copia e Cola 👍</div>
+</div>
+
+</div>
+
+<script>
+let valor = 0;
+
+function selectPlan(v, el){
+  document.querySelectorAll('.option').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  valor = v;
+}
+
+function gerarPix(){
+  const id = document.getElementById("playerId").value.trim();
+  if(!id){
+    alert("Digite o ID do jogador");
+    return;
+  }
+  if(valor === 0){
+    alert("Selecione um pacote");
+    return;
+  }
+
+  const pix = gerarPayloadPix(
+    "11619391309",
+    "Lazaro Yure Bot",
+    "Cidelandia",
+    valor
+  );
+
+  document.getElementById("payment").style.display = "block";
+  document.getElementById("pixCode").innerText = pix;
+
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), {
+    text: pix,
+    width: 200,
+    height: 200
+  });
+}
+
+function gerarPayloadPix(chave, nome, cidade, valor){
+  function crc16(str){
+    let crc = 0xFFFF;
+    for(let c of str){
+      crc ^= c.charCodeAt(0) << 8;
+      for(let i=0;i<8;i++)
+        crc = crc & 0x8000 ? (crc<<1)^0x1021 : crc<<1;
+    }
+    return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4,'0');
+  }
+
+  let payload =
+    "000201" +
+    "26330014BR.GOV.BCB.PIX01" + chave.length.toString().padStart(2,'0') + chave +
+    "52040000" +
+    "5303986" +
+    "54" + valor.toFixed(2).length + valor.toFixed(2) +
+    "5802BR" +
+    "59" + nome.length.toString().padStart(2,'0') + nome +
+    "60" + cidade.length.toString().padStart(2,'0') + cidade +
+    "62070503***" +
+    "6304";
+
+  return payload + crc16(payload);
+}
+</script>
+
+</body>
+</html>
